@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { ref } from 'vue'
 import { OpenInExplorer } from '../../wailsjs/go/main/App'
 import type { FolderNode } from '../App.vue'
 
@@ -6,6 +7,8 @@ const props = defineProps<{
   selectedNode: FolderNode | null
   skippedPaths: string[]
 }>()
+
+const skippedOpen = ref(false)
 
 function formatSize(bytes: number): string {
   if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + ' GB'
@@ -53,13 +56,17 @@ async function openFolder() {
       <p v-else class="empty-text">フォルダをクリックして選択</p>
     </section>
 
-    <!-- アクセス拒否ログ -->
-    <section class="section skipped" v-if="skippedPaths.length > 0">
-      <h3 class="section-title">
-        アクセス拒否
-        <span class="badge">{{ skippedPaths.length }}</span>
-      </h3>
-      <ul class="skipped-list">
+    <!-- アクセス拒否ログ（アコーディオン） -->
+    <section class="section accordion" v-if="skippedPaths.length > 0">
+      <button class="accordion-header" @click="skippedOpen = !skippedOpen">
+        <span class="accordion-label">
+          アクセス拒否
+          <span class="badge">{{ skippedPaths.length }}</span>
+        </span>
+        <span class="chevron" :class="{ open: skippedOpen }">›</span>
+      </button>
+
+      <ul v-if="skippedOpen" class="skipped-list">
         <li v-for="p in skippedPaths" :key="p" class="skipped-item">{{ p }}</li>
       </ul>
     </section>
@@ -82,11 +89,9 @@ async function openFolder() {
   border-bottom: 1px solid var(--border);
 }
 
-.section.skipped {
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+.section.accordion {
+  padding: 0;
+  flex-shrink: 0;
 }
 
 .section-title {
@@ -101,6 +106,45 @@ async function openFolder() {
   gap: 6px;
 }
 
+/* アコーディオン */
+.accordion-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: transparent;
+  border-radius: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+}
+
+.accordion-header:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.accordion-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chevron {
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+  transform: rotate(0deg);
+}
+
+.chevron.open {
+  transform: rotate(90deg);
+}
+
 .badge {
   background: var(--danger);
   color: #fff;
@@ -110,6 +154,7 @@ async function openFolder() {
   font-weight: 700;
 }
 
+/* 詳細セクション */
 .detail-item {
   display: flex;
   flex-direction: column;
@@ -157,15 +202,20 @@ async function openFolder() {
 
 .skipped-list {
   list-style: none;
+  max-height: 240px;
   overflow-y: auto;
-  flex: 1;
+  padding: 4px 14px 10px;
 }
 
 .skipped-item {
   font-size: 11px;
   color: var(--danger);
-  padding: 3px 0;
+  padding: 4px 0;
   border-bottom: 1px solid var(--border);
   word-break: break-all;
+}
+
+.skipped-item:last-child {
+  border-bottom: none;
 }
 </style>
