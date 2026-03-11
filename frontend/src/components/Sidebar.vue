@@ -57,8 +57,8 @@ async function openFolder() {
     </section>
 
     <!-- アクセス拒否ログ（アコーディオン） -->
-    <section class="section accordion" v-if="skippedPaths.length > 0">
-      <button class="accordion-header" @click="skippedOpen = !skippedOpen">
+    <section class="section accordion" :class="{ open: skippedOpen }" v-if="skippedPaths.length > 0">
+      <button class="accordion-header" @click="skippedOpen = !skippedOpen" :aria-expanded="skippedOpen">
         <span class="accordion-label">
           アクセス拒否
           <span class="badge">{{ skippedPaths.length }}</span>
@@ -92,6 +92,14 @@ async function openFolder() {
 .section.accordion {
   padding: 0;
   flex-shrink: 0;
+}
+
+/* 展開時はサイドバーの残り高さをすべて使う */
+.section.accordion.open {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .section-title {
@@ -202,7 +210,7 @@ async function openFolder() {
 
 .skipped-list {
   list-style: none;
-  max-height: 240px;
+  flex: 1;
   overflow-y: auto;
   padding: 4px 14px 10px;
 }
