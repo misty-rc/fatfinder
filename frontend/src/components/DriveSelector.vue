@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
-import { GetDrives, StartScan, CancelScan } from '../../wailsjs/go/main/App'
+import { GetDriveInfos, StartScan, CancelScan } from '../../wailsjs/go/main/App'
+
+interface DriveInfo {
+  path: string
+  label: string
+}
 
 const props = defineProps<{
   scanning: boolean
@@ -11,13 +16,17 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
-const drives = ref<string[]>([])
+const drives = ref<DriveInfo[]>([])
 const selectedDrive = ref('')
 
+function driveDisplay(d: DriveInfo): string {
+  return d.label ? `${d.path}  ${d.label}` : d.path
+}
+
 onMounted(async () => {
-  drives.value = await GetDrives()
+  drives.value = await GetDriveInfos()
   if (drives.value.length > 0) {
-    selectedDrive.value = drives.value[0]
+    selectedDrive.value = drives.value[0].path
   }
 })
 
@@ -37,7 +46,9 @@ async function onCancel() {
   <div class="drive-selector">
     <label class="label">ドライブ:</label>
     <select v-model="selectedDrive" :disabled="scanning">
-      <option v-for="d in drives" :key="d" :value="d">{{ d }}</option>
+      <option v-for="d in drives" :key="d.path" :value="d.path">
+        {{ driveDisplay(d) }}
+      </option>
     </select>
 
     <button class="btn-scan" @click="onScan" :disabled="scanning || !selectedDrive">

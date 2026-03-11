@@ -7,7 +7,15 @@ import (
 	"sort"
 	"sync"
 	"time"
+
+	"golang.org/x/sys/windows"
 )
+
+// DriveInfo はドライブパスとボリューム名を保持する。
+type DriveInfo struct {
+	Path  string `json:"path"`
+	Label string `json:"label"`
+}
 
 // Node はツリーマップ用ノード。ECharts の "value" フィールドにサイズを格納する。
 type Node struct {
@@ -30,6 +38,36 @@ func GetDrives() []string {
 		}
 	}
 	return drives
+}
+
+// GetDriveInfos はドライブ一覧をボリューム名付きで返す。
+func GetDriveInfos() []DriveInfo {
+	var infos []DriveInfo
+	for _, letter := range "ABCDEFGHIJKLMNOPQRSTUVWXYZ" {
+		path := string(letter) + ":\\"
+		if _, err := os.Stat(path); err == nil {
+			infos = append(infos, DriveInfo{
+				Path:  path,
+				Label: volumeLabel(path),
+			})
+		}
+	}
+	return infos
+}
+
+// volumeLabel は Windows の GetVolumeInformation でボリューム名を取得する。
+// 取得できない場合は空文字を返す。
+func volumeLabel(path string) string {
+	pathPtr, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return ""
+	}
+	var buf [256]uint16
+	err = windows.GetVolumeInformation(pathPtr, &buf[0], uint32(len(buf)), nil, nil, nil, nil, 0)
+	if err != nil {
+		return ""
+	}
+	return windows.UTF16ToString(buf[:])
 }
 
 // Scanner は並列スキャンを管理する。

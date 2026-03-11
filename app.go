@@ -29,6 +29,11 @@ func (a *App) GetDrives() []string {
 	return scanner.GetDrives()
 }
 
+// GetDriveInfos はドライブ一覧をボリューム名付きで返す。
+func (a *App) GetDriveInfos() []scanner.DriveInfo {
+	return scanner.GetDriveInfos()
+}
+
 // StartScan はキャッシュがあれば即座に返し、バックグラウンドで再スキャンする。
 // キャッシュなし: scan:progress → scan:complete
 // キャッシュあり: scan:cached → (バックグラウンド) → scan:complete
