@@ -12,12 +12,15 @@ export interface FolderNode {
   children?: FolderNode[]
 }
 
-const drives = ref<string[]>([])
 const treeData = ref<FolderNode | null>(null)
 const selectedNode = ref<FolderNode | null>(null)
 const skippedPaths = ref<string[]>([])
 const scanning = ref(false)
 const progress = ref('')
+
+// キャッシュ関連
+const isCached = ref(false)
+const cachedAt = ref('')
 
 onMounted(() => {
   EventsOn('scan:progress', (path: string) => {
@@ -28,20 +31,33 @@ onMounted(() => {
     skippedPaths.value.push(path)
   })
 
+  // キャッシュヒット: 即座に表示しつつバックグラウンド更新が続く
+  EventsOn('scan:cached', (data: { tree: FolderNode; scannedAt: string }) => {
+    treeData.value = data.tree
+    isCached.value = true
+    cachedAt.value = data.scannedAt
+    progress.value = 'バックグラウンドで更新中...'
+  })
+
+  // スキャン完了: キャッシュ表示を新鮮なデータで置き換える
   EventsOn('scan:complete', (data: { tree: FolderNode; skipped: string[] }) => {
     treeData.value = data.tree
     skippedPaths.value = data.skipped ?? []
     scanning.value = false
+    isCached.value = false
+    cachedAt.value = ''
     progress.value = ''
   })
 
   EventsOn('scan:cancelled', () => {
     scanning.value = false
+    isCached.value = false
     progress.value = 'キャンセルしました'
   })
 
   EventsOn('scan:error', (err: string) => {
     scanning.value = false
+    isCached.value = false
     progress.value = `エラー: ${err}`
   })
 })
@@ -51,6 +67,8 @@ function handleScan(path: string) {
   selectedNode.value = null
   skippedPaths.value = []
   scanning.value = true
+  isCached.value = false
+  cachedAt.value = ''
   progress.value = 'スキャン開始中...'
 }
 
@@ -67,33 +85,38 @@ function handleNodeSelect(node: FolderNode) {
   <div class="layout">
     <header class="header">
       <span class="logo">🔍 fatfinder</span>
-      <DriveSelector
-        :scanning="scanning"
-        @scan="handleScan"
-        @cancel="handleCancel"
-      />
+      <DriveSelector :scanning="scanning" @scan="handleScan" @cancel="handleCancel" />
     </header>
+
+    <!-- キャッシュ表示バナー -->
+    <div v-if="isCached" class="cache-banner">
+      <span class="cache-icon">⚡</span>
+      キャッシュ表示中（最終スキャン: {{ cachedAt }}）— バックグラウンドで更新中...
+    </div>
 
     <main class="main">
       <div class="treemap-area">
         <TreeMap :data="treeData" @node-select="handleNodeSelect" />
-        <div v-if="!treeData && !scanning" class="placeholder">
-          ドライブを選択してスキャンを開始してください
-        </div>
-        <div v-if="scanning" class="scanning-overlay">
+
+        <!-- キャッシュなし かつ スキャン中 → オーバーレイ表示 -->
+        <div v-if="scanning && !treeData" class="scanning-overlay">
           <div class="spinner" />
           <div class="scanning-path">{{ progress }}</div>
+        </div>
+
+        <!-- 未スキャン -->
+        <div v-if="!treeData && !scanning" class="placeholder">
+          ドライブを選択してスキャンを開始してください
         </div>
       </div>
 
       <Sidebar
         :selected-node="selectedNode"
         :skipped-paths="skippedPaths"
-        @open-in-explorer="(path: string) => { /* handled in Sidebar */ }"
       />
     </main>
 
-    <footer class="footer" v-if="progress && !scanning">
+    <footer class="footer" v-if="progress && (!scanning || isCached)">
       {{ progress }}
     </footer>
   </div>
@@ -123,6 +146,22 @@ function handleNodeSelect(node: FolderNode) {
   color: var(--accent-hover);
   letter-spacing: 0.5px;
   user-select: none;
+}
+
+.cache-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: #1a2e1a;
+  border-bottom: 1px solid #2e5030;
+  color: #7ec87e;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.cache-icon {
+  font-size: 14px;
 }
 
 .main {
@@ -155,7 +194,7 @@ function handleNodeSelect(node: FolderNode) {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background: rgba(15, 15, 30, 0.75);
+  background: rgba(15, 15, 30, 0.85);
 }
 
 .spinner {

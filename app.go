@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"fatfinder/cache"
 	"fatfinder/scanner"
 	"os/exec"
+	"runtime"
+	"sync"
 
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -26,8 +29,9 @@ func (a *App) GetDrives() []string {
 	return scanner.GetDrives()
 }
 
-// StartScan は指定パスのスキャンを別ゴルーチンで開始する。
-// 進捗は scan:progress イベント、完了は scan:complete イベントで通知する。
+// StartScan はキャッシュがあれば即座に返し、バックグラウンドで再スキャンする。
+// キャッシュなし: scan:progress → scan:complete
+// キャッシュあり: scan:cached → (バックグラウンド) → scan:complete
 func (a *App) StartScan(path string) {
 	if a.cancelScan != nil {
 		a.cancelScan()
@@ -36,19 +40,42 @@ func (a *App) StartScan(path string) {
 	ctx, cancel := context.WithCancel(a.ctx)
 	a.cancelScan = cancel
 
-	go func() {
-		var skipped []string
+	// キャッシュがあれば即座にフロントへ送る
+	if entry, err := cache.Load(path); err == nil {
+		wailsruntime.EventsEmit(a.ctx, "scan:cached", map[string]interface{}{
+			"tree":      entry.Tree,
+			"scannedAt": entry.ScannedAt.Format("2006-01-02 15:04:05"),
+		})
+	}
 
-		node, err := scanner.Scan(
-			ctx,
-			path,
+	// バックグラウンドでフルスキャン
+	go func() {
+		workers := runtime.NumCPU() * 2
+		if workers < 8 {
+			workers = 8
+		}
+		if workers > 32 {
+			workers = 32
+		}
+
+		var (
+			skipped   []string
+			skippedMu sync.Mutex
+		)
+
+		s := scanner.New(
+			workers,
 			func(p string) {
 				wailsruntime.EventsEmit(a.ctx, "scan:progress", p)
 			},
 			func(p string) {
+				skippedMu.Lock()
 				skipped = append(skipped, p)
+				skippedMu.Unlock()
 			},
 		)
+
+		node, err := s.Scan(ctx, path)
 
 		if err == context.Canceled {
 			wailsruntime.EventsEmit(a.ctx, "scan:cancelled", nil)
@@ -59,9 +86,16 @@ func (a *App) StartScan(path string) {
 			return
 		}
 
+		// キャッシュ保存（失敗しても続行）
+		_ = cache.Save(path, node)
+
+		skippedMu.Lock()
+		finalSkipped := skipped
+		skippedMu.Unlock()
+
 		wailsruntime.EventsEmit(a.ctx, "scan:complete", map[string]interface{}{
 			"tree":    node,
-			"skipped": skipped,
+			"skipped": finalSkipped,
 		})
 	}()
 }

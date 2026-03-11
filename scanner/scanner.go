@@ -5,9 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"sync"
+	"time"
 )
 
-// Node はツリーマップ用のノード。ECharts の "value" フィールドにサイズを格納する。
+// Node はツリーマップ用ノード。ECharts の "value" フィールドにサイズを格納する。
 type Node struct {
 	Name     string  `json:"name"`
 	Path     string  `json:"path"`
@@ -30,21 +32,53 @@ func GetDrives() []string {
 	return drives
 }
 
-// Scan は root 以下を再帰スキャンしてサイズツリーを返す。
-func Scan(ctx context.Context, root string, onProgress ProgressFunc, onSkip SkipFunc) (*Node, error) {
-	return scanDir(ctx, root, onProgress, onSkip)
+// Scanner は並列スキャンを管理する。
+type Scanner struct {
+	sem        chan struct{} // ReadDir の同時実行数を制限するセマフォ
+	onProgress ProgressFunc
+	onSkip     SkipFunc
+
+	// 進捗イベントを一定間隔に絞るためのフィールド
+	progressMu   sync.Mutex
+	lastProgress time.Time
 }
 
-func scanDir(ctx context.Context, path string, onProgress ProgressFunc, onSkip SkipFunc) (*Node, error) {
+// New は workers 個の並列 ReadDir を許可するスキャナを返す。
+func New(workers int, onProgress ProgressFunc, onSkip SkipFunc) *Scanner {
+	return &Scanner{
+		sem:        make(chan struct{}, workers),
+		onProgress: onProgress,
+		onSkip:     onSkip,
+	}
+}
+
+// Scan は root 以下を並列スキャンしてサイズツリーを返す。
+func (s *Scanner) Scan(ctx context.Context, root string) (*Node, error) {
+	return s.scanDir(ctx, root)
+}
+
+func (s *Scanner) emitProgress(path string) {
+	if s.onProgress == nil {
+		return
+	}
+	s.progressMu.Lock()
+	if time.Since(s.lastProgress) >= 100*time.Millisecond {
+		s.lastProgress = time.Now()
+		s.progressMu.Unlock()
+		s.onProgress(path)
+	} else {
+		s.progressMu.Unlock()
+	}
+}
+
+func (s *Scanner) scanDir(ctx context.Context, path string) (*Node, error) {
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	default:
 	}
 
-	if onProgress != nil {
-		onProgress(path)
-	}
+	s.emitProgress(path)
 
 	name := filepath.Base(path)
 	if len(name) <= 1 { // ドライブルート ("C:\") など
@@ -53,56 +87,75 @@ func scanDir(ctx context.Context, path string, onProgress ProgressFunc, onSkip S
 
 	node := &Node{Name: name, Path: path}
 
+	// セマフォを取得して ReadDir を実行
+	select {
+	case s.sem <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 	entries, err := os.ReadDir(path)
+	<-s.sem
+
 	if err != nil {
-		if onSkip != nil {
-			onSkip(path)
+		if s.onSkip != nil {
+			s.onSkip(path)
 		}
 		return node, nil
 	}
 
-	var directFileSize int64
+	var (
+		mu             sync.Mutex
+		wg             sync.WaitGroup
+		children       []*Node
+		directFileSize int64
+	)
 
 	for _, entry := range entries {
-		select {
-		case <-ctx.Done():
-			return node, ctx.Err()
-		default:
-		}
-
-		childPath := filepath.Join(path, entry.Name())
-
-		if entry.IsDir() {
-			child, err := scanDir(ctx, childPath, onProgress, onSkip)
-			if err == context.Canceled {
-				return node, err
-			}
-			if child != nil && child.Size > 0 {
-				node.Children = append(node.Children, child)
-				node.Size += child.Size
-			}
-		} else {
+		if !entry.IsDir() {
 			info, err := entry.Info()
 			if err == nil {
 				directFileSize += info.Size()
 			}
+			continue
 		}
+
+		childPath := filepath.Join(path, entry.Name())
+		wg.Add(1)
+		go func(cp string) {
+			defer wg.Done()
+			child, err := s.scanDir(ctx, cp)
+			if err == context.Canceled {
+				return
+			}
+			if child != nil && child.Size > 0 {
+				mu.Lock()
+				children = append(children, child)
+				mu.Unlock()
+			}
+		}(childPath)
 	}
+
+	wg.Wait()
 
 	// ディレクトリ直下のファイルを疑似ノードとして追加（1MB 以上の場合）
 	const minFileSize = 1024 * 1024
 	if directFileSize >= minFileSize {
-		node.Children = append(node.Children, &Node{
+		children = append(children, &Node{
 			Name: "(ファイル)",
 			Path: path,
 			Size: directFileSize,
 		})
 	}
-	node.Size += directFileSize
 
-	sort.Slice(node.Children, func(i, j int) bool {
-		return node.Children[i].Size > node.Children[j].Size
+	node.Size = directFileSize
+	for _, c := range children {
+		node.Size += c.Size
+	}
+
+	sort.Slice(children, func(i, j int) bool {
+		return children[i].Size > children[j].Size
 	})
+	node.Children = children
 
 	return node, nil
 }
