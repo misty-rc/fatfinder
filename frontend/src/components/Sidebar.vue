@@ -154,12 +154,16 @@ async function openFolder() {
 }
 
 .badge {
-  background: var(--danger);
-  color: #fff;
-  border-radius: 10px;
-  padding: 1px 6px;
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  padding: 0 5px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.3px;
+  opacity: 0.85;
 }
 
 /* 詳細セクション */

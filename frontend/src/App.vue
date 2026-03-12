@@ -91,7 +91,7 @@ function handleNodeSelect(node: FolderNode) {
 <template>
   <div class="layout">
     <header class="header">
-      <span class="logo">🔍 fatfinder</span>
+      <span class="logo">FATFINDER</span>
       <DriveSelector :scanning="scanning" @scan="handleScan" @cancel="handleCancel" />
     </header>
 
@@ -148,10 +148,14 @@ function handleNodeSelect(node: FolderNode) {
 }
 
 .logo {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
   color: var(--accent-hover);
-  letter-spacing: 0.5px;
+  text-shadow:
+    0 0 6px var(--accent),
+    0 0 14px color-mix(in srgb, var(--accent) 50%, transparent);
   user-select: none;
 }
 
