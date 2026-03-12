@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
 import { EventsOn } from '../wailsjs/runtime/runtime'
+import { GetSettings } from '../wailsjs/go/main/App'
 import DriveSelector from './components/DriveSelector.vue'
 import TreeMap from './components/TreeMap.vue'
 import Sidebar from './components/Sidebar.vue'
@@ -22,7 +23,11 @@ const progress = ref('')
 const isCached = ref(false)
 const cachedAt = ref('')
 
-onMounted(() => {
+onMounted(async () => {
+  // 設定読み込み & テーマ適用
+  const settings = await GetSettings()
+  document.documentElement.setAttribute('data-theme', settings.theme || 'dark')
+
   EventsOn('scan:progress', (path: string) => {
     progress.value = path
   })
@@ -153,9 +158,9 @@ function handleNodeSelect(node: FolderNode) {
   align-items: center;
   gap: 8px;
   padding: 6px 16px;
-  background: #1a2e1a;
-  border-bottom: 1px solid #2e5030;
-  color: #7ec87e;
+  background: color-mix(in srgb, var(--success) 12%, var(--bg-base));
+  border-bottom: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  color: var(--success);
   font-size: 12px;
   flex-shrink: 0;
 }
@@ -194,7 +199,7 @@ function handleNodeSelect(node: FolderNode) {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background: rgba(15, 15, 30, 0.85);
+  background: color-mix(in srgb, var(--bg-base) 85%, transparent);
 }
 
 .spinner {

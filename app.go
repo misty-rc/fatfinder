@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fatfinder/cache"
+	"fatfinder/config"
 	"fatfinder/scanner"
 	"os/exec"
 	"runtime"
@@ -115,4 +116,15 @@ func (a *App) CancelScan() {
 // OpenInExplorer は指定パスをエクスプローラで開く。
 func (a *App) OpenInExplorer(path string) {
 	exec.Command("explorer.exe", path).Start() //nolint:errcheck
+}
+
+// GetSettings はユーザー設定を返す。
+func (a *App) GetSettings() config.Settings {
+	s, _ := config.Load()
+	return *s
+}
+
+// SaveSettings はユーザー設定を保存する。
+func (a *App) SaveSettings(s config.Settings) error {
+	return config.Save(&s)
 }

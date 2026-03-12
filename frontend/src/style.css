@@ -4,7 +4,9 @@
   padding: 0;
 }
 
-:root {
+/* ── Dark（デフォルト） ── */
+:root,
+[data-theme="dark"] {
   --bg-base: #0f0f1e;
   --bg-surface: #1a1a2e;
   --bg-elevated: #252540;
@@ -15,6 +17,103 @@
   --accent-hover: #818cf8;
   --danger: #ef4444;
   --success: #22c55e;
+}
+
+/* ── Light ── */
+[data-theme="light"] {
+  --bg-base: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #e8e8ed;
+  --border: #d1d1d6;
+  --text-primary: #1c1c1e;
+  --text-secondary: #6e6e73;
+  --accent: #5856d6;
+  --accent-hover: #3634a3;
+  --danger: #ff3b30;
+  --success: #34c759;
+}
+
+/* ── Nord ── */
+[data-theme="nord"] {
+  --bg-base: #2e3440;
+  --bg-surface: #3b4252;
+  --bg-elevated: #434c5e;
+  --border: #4c566a;
+  --text-primary: #eceff4;
+  --text-secondary: #9099a7;
+  --accent: #88c0d0;
+  --accent-hover: #81a1c1;
+  --danger: #bf616a;
+  --success: #a3be8c;
+}
+
+/* ── Mocha（Catppuccin） ── */
+[data-theme="mocha"] {
+  --bg-base: #1e1e2e;
+  --bg-surface: #181825;
+  --bg-elevated: #313244;
+  --border: #45475a;
+  --text-primary: #cdd6f4;
+  --text-secondary: #7f849c;
+  --accent: #cba6f7;
+  --accent-hover: #b4befe;
+  --danger: #f38ba8;
+  --success: #a6e3a1;
+}
+
+/* ── Eva（NERV / エヴァンゲリオン） ── */
+[data-theme="eva"] {
+  --bg-base: #000000;
+  --bg-surface: #0d0700;
+  --bg-elevated: #1c0e00;
+  --border: #b83c00;
+  --text-primary: #ff7700;
+  --text-secondary: #7a3a00;
+  --accent: #ff5500;
+  --accent-hover: #ffaa00;
+  --danger: #ff1100;
+  --success: #ffaa00;
+}
+
+/* フォントをモノスペースに */
+[data-theme="eva"] body {
+  font-family: 'Courier New', Consolas, monospace;
+  letter-spacing: 0.3px;
+}
+
+/* スキャンライン overlay */
+[data-theme="eva"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.18) 3px,
+    rgba(0, 0, 0, 0.18) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ボタン・セレクトをエヴァ風に */
+[data-theme="eva"] button,
+[data-theme="eva"] select {
+  font-family: 'Courier New', Consolas, monospace;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  border-radius: 0;
+}
+
+/* ボーダーにグロー */
+[data-theme="eva"] select {
+  border-color: var(--border);
+  box-shadow: 0 0 4px var(--border);
+}
+
+[data-theme="eva"] select:focus {
+  box-shadow: 0 0 8px var(--accent);
 }
 
 html, body {
