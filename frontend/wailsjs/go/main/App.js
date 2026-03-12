@@ -6,6 +6,10 @@ export function CancelScan() {
   return window['go']['main']['App']['CancelScan']();
 }
 
+export function GetDriveInfos() {
+  return window['go']['main']['App']['GetDriveInfos']();
+}
+
 export function GetDrives() {
   return window['go']['main']['App']['GetDrives']();
 }
