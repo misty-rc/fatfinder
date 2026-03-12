@@ -44,8 +44,8 @@ async function openFolder() {
           <span class="detail-value size">{{ formatSize(selectedNode.value) }}</span>
         </div>
         <div class="detail-item" v-if="selectedNode.children">
-          <span class="detail-label">子項目数</span>
-          <span class="detail-value">{{ selectedNode.children.length }}</span>
+          <span class="detail-label">サブディレクトリ数</span>
+          <span class="detail-value">{{ selectedNode.children.filter(c => c.name !== '(ファイル)').length }}</span>
         </div>
 
         <button class="btn-explorer" @click="openFolder">

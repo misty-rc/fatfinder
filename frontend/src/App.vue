@@ -18,6 +18,7 @@ const selectedNode = ref<FolderNode | null>(null)
 const skippedPaths = ref<string[]>([])
 const scanning = ref(false)
 const progress = ref('')
+const theme = ref('dark')
 
 // キャッシュ関連
 const isCached = ref(false)
@@ -26,7 +27,8 @@ const cachedAt = ref('')
 onMounted(async () => {
   // 設定読み込み & テーマ適用
   const settings = await GetSettings()
-  document.documentElement.setAttribute('data-theme', settings.theme || 'dark')
+  theme.value = settings.theme || 'dark'
+  document.documentElement.setAttribute('data-theme', theme.value)
 
   EventsOn('scan:progress', (path: string) => {
     progress.value = path
@@ -101,7 +103,7 @@ function handleNodeSelect(node: FolderNode) {
 
     <main class="main">
       <div class="treemap-area">
-        <TreeMap :data="treeData" @node-select="handleNodeSelect" />
+        <TreeMap :data="treeData" :theme="theme" @node-select="handleNodeSelect" />
 
         <!-- キャッシュなし かつ スキャン中 → オーバーレイ表示 -->
         <div v-if="scanning && !treeData" class="scanning-overlay">
