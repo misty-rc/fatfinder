@@ -96,7 +96,7 @@ function handleNodeSelect(node: FolderNode) {
     </header>
 
     <!-- キャッシュ表示バナー -->
-    <div v-if="isCached" class="cache-banner">
+    <div class="cache-banner" :class="{ active: isCached }">
       <span class="cache-icon">⚡</span>
       キャッシュ表示中（最終スキャン: {{ cachedAt }}）— バックグラウンドで更新中...
     </div>
@@ -123,8 +123,8 @@ function handleNodeSelect(node: FolderNode) {
       />
     </main>
 
-    <footer class="footer" v-if="progress && (!scanning || isCached)">
-      {{ progress }}
+    <footer class="footer">
+      <span v-if="progress && (!scanning || isCached)">{{ progress }}</span>
     </footer>
   </div>
 </template>
@@ -159,12 +159,21 @@ function handleNodeSelect(node: FolderNode) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 16px;
-  background: color-mix(in srgb, var(--success) 12%, var(--bg-base));
-  border-bottom: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
-  color: var(--success);
+  height: 28px;
+  padding: 0 16px;
   font-size: 12px;
   flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  color: transparent;
+  background: transparent;
+  transition: none;
+  overflow: hidden;
+}
+
+.cache-banner.active {
+  background: color-mix(in srgb, var(--success) 12%, var(--bg-base));
+  border-bottom-color: color-mix(in srgb, var(--success) 35%, transparent);
+  color: var(--success);
 }
 
 .cache-icon {
@@ -227,11 +236,16 @@ function handleNodeSelect(node: FolderNode) {
 }
 
 .footer {
-  padding: 6px 16px;
+  height: 28px;
+  padding: 0 16px;
   font-size: 12px;
+  line-height: 28px;
   color: var(--text-secondary);
   background: var(--bg-surface);
   border-top: 1px solid var(--border);
   flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

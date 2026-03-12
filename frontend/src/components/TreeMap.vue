@@ -81,6 +81,7 @@ const themeConfigs: Record<string, ThemeConfig> = {
 
 const chartEl = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
+let resizeObserver: ResizeObserver | null = null
 
 function formatSize(bytes: number): string {
   if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + ' GB'
@@ -177,17 +178,14 @@ onMounted(() => {
   chart.on('click', (params: echarts.ECElementEvent) => {
     if (params.data) emit('nodeSelect', params.data as FolderNode)
   })
-  window.addEventListener('resize', handleResize)
+  resizeObserver = new ResizeObserver(() => chart?.resize())
+  resizeObserver.observe(chartEl.value)
 })
 
 onUnmounted(() => {
+  resizeObserver?.disconnect()
   chart?.dispose()
-  window.removeEventListener('resize', handleResize)
 })
-
-function handleResize() {
-  chart?.resize()
-}
 
 watch([() => props.data, () => props.theme], ([data, theme]) => {
   applyOption(data as FolderNode | null, theme as string)
