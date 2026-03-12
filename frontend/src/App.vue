@@ -18,7 +18,7 @@ const selectedNode = ref<FolderNode | null>(null)
 const skippedPaths = ref<string[]>([])
 const scanning = ref(false)
 const progress = ref('')
-const theme = ref('dark')
+const theme = ref('eva')
 
 // キャッシュ関連
 const isCached = ref(false)
@@ -27,7 +27,7 @@ const cachedAt = ref('')
 onMounted(async () => {
   // 設定読み込み & テーマ適用
   const settings = await GetSettings()
-  theme.value = settings.theme || 'dark'
+  theme.value = settings.theme || 'eva'
   document.documentElement.setAttribute('data-theme', theme.value)
 
   EventsOn('scan:progress', (path: string) => {

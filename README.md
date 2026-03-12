@@ -1,30 +1,32 @@
 # FATFINDER
 
-ローカルドライブのフォルダサイズをツリーマップで可視化する Windows GUI アプリ。
-不要ファイルや肥大化したフォルダをひと目で把握できます。
+[![日本語](https://img.shields.io/badge/lang-日本語-blue?style=flat-square)](README-ja.md)
+
+A Windows GUI application that visualizes local drive folder sizes as a treemap.
+Quickly identify large or unnecessary folders at a glance.
 
 ---
 
-## 概要
+## Features
 
-- **ドライブ選択** — ボリューム名付きのドロップダウンで対象ドライブを選択
-- **ツリーマップ表示** — フォルダサイズを面積で視覚化（大＝赤、小＝緑）
-- **並列スキャン** — ワーカープール（CPU コア数 × 2）による高速スキャン
-- **ディスクキャッシュ** — 前回スキャン結果を即時表示しつつバックグラウンドで更新
-- **テーマ切替** — `~/.config/fatfinder/setting.json` で 5 種類のテーマを設定可能
-- **エクスプローラ連携** — フォルダをクリックしてエクスプローラで開く
+- **Drive Selection** — Choose a target drive from a dropdown with volume labels
+- **Treemap View** — Visualize folder sizes by area (large = red, small = green)
+- **Parallel Scanning** — Fast scanning with a worker pool (CPU cores × 2)
+- **Disk Cache** — Shows previous scan results instantly while refreshing in the background
+- **Themes** — 5 themes configurable via `~/.config/fatfinder/setting.json`
+- **Explorer Integration** — Click a folder to open it in Windows Explorer
 
-### テーマ一覧
+### Available Themes
 
-| テーマ名 | 説明 |
+| Theme | Description |
 |---|---|
-| `dark` | デフォルト。ダーク紫系 |
-| `light` | ライト系 |
-| `nord` | Nord カラーパレット |
+| `dark` | Default. Dark purple |
+| `light` | Light |
+| `nord` | Nord color palette |
 | `mocha` | Catppuccin Mocha |
-| `eva` | エヴァンゲリオン風（NERV ブラック＋オレンジ） |
+| `eva` | Evangelion-style (NERV black + orange) |
 
-テーマ設定例:
+Theme configuration example:
 
 ```json
 // ~/.config/fatfinder/setting.json
@@ -35,60 +37,60 @@
 
 ---
 
-## 技術スタック
+## Tech Stack
 
 - **Go 1.25** / **Wails v2**
 - **Vue 3** + **TypeScript** + **Vite**
-- **ECharts 5**（treemap）
-- **golang.org/x/sys/windows**（ボリューム名取得）
+- **ECharts 5** (treemap)
+- **golang.org/x/sys/windows** (volume label retrieval)
 
 ---
 
-## ビルド手順
+## Build
 
-### 前提条件
+### Prerequisites
 
 - [Go 1.21+](https://go.dev/)
 - [Node.js 18+](https://nodejs.org/)
 - [Wails v2](https://wails.io/) — `go install github.com/wailsapp/wails/v2/cmd/wails@latest`
-- Windows 10/11（WebView2 ランタイム）
+- Windows 10/11 (WebView2 runtime)
 
-### ビルド
+### Steps
 
 ```bash
-# 依存関係のインストール
+# Install frontend dependencies
 cd frontend && npm install && cd ..
 
-# 本番ビルド
+# Production build
 wails build
-# → build/bin/fatfinder.exe が生成されます
+# → Outputs build/bin/fatfinder.exe
 
-# 開発モード（ホットリロード）
+# Development mode (hot reload)
 wails dev
 ```
 
 ---
 
-## 注意事項
+## Notes
 
-- **Windows 専用** です。WebView2 ランタイムが必要です（Windows 11 は標準搭載）
-- システムドライブ（C:\ など）のスキャンには数分かかる場合があります
-- アクセス権のないフォルダはスキップされ、サイドバーに一覧表示されます
-- キャッシュは `%APPDATA%\fatfinder\` に保存されます
+- **Windows only.** Requires the WebView2 runtime (included by default on Windows 11)
+- Scanning a system drive (e.g. C:\\) may take a few minutes
+- Folders that cannot be accessed are skipped and listed in the sidebar
+- Cache is stored in `%APPDATA%\fatfinder\`
 
 ---
 
-## 引用・参考
+## Credits
 
-Eva テーマのデザインは以下のリポジトリを参考にしました。
+The Eva theme design was inspired by:
 
 - **ews-concept** by [bagusindrayana](https://github.com/bagusindrayana)
   - https://github.com/bagusindrayana/ews-concept
-  - エヴァンゲリオンの MAGI システムを模した UI デザインサンプル
+  - A UI design sample modeled after the MAGI system from Neon Genesis Evangelion
 
 ---
 
-## ライセンス
+## License
 
 MIT License
 

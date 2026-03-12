@@ -35,7 +35,7 @@ func Load() (*Settings, error) {
 		return defaultSettings(), nil
 	}
 	if s.Theme == "" {
-		s.Theme = "dark"
+		s.Theme = "eva"
 	}
 	return &s, nil
 }
@@ -53,5 +53,5 @@ func Save(s *Settings) error {
 }
 
 func defaultSettings() *Settings {
-	return &Settings{Theme: "dark"}
+	return &Settings{Theme: "eva"}
 }
