@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"sync"
 	"time"
@@ -72,7 +73,9 @@ func volumeLabel(path string) string {
 
 // Scanner は並列スキャンを管理する。
 type Scanner struct {
-	sem        chan struct{} // ReadDir の同時実行数を制限するセマフォ
+	ioSem  chan struct{} // ReadDir の同時実行数を制限するセマフォ
+	gorSem chan struct{} // goroutine 総数を制限するセマフォ
+
 	onProgress ProgressFunc
 	onSkip     SkipFunc
 
@@ -82,9 +85,19 @@ type Scanner struct {
 }
 
 // New は workers 個の並列 ReadDir を許可するスキャナを返す。
+// goroutine 数は workers * 4 に制限し、超えた場合は同期処理にフォールバックする。
 func New(workers int, onProgress ProgressFunc, onSkip SkipFunc) *Scanner {
+	gorLimit := workers * 4
+	if gorLimit < 32 {
+		gorLimit = 32
+	}
+	maxGorLimit := runtime.NumCPU() * 64
+	if gorLimit > maxGorLimit {
+		gorLimit = maxGorLimit
+	}
 	return &Scanner{
-		sem:        make(chan struct{}, workers),
+		ioSem:      make(chan struct{}, workers),
+		gorSem:     make(chan struct{}, gorLimit),
 		onProgress: onProgress,
 		onSkip:     onSkip,
 	}
@@ -127,12 +140,12 @@ func (s *Scanner) scanDir(ctx context.Context, path string) (*Node, error) {
 
 	// セマフォを取得して ReadDir を実行
 	select {
-	case s.sem <- struct{}{}:
+	case s.ioSem <- struct{}{}:
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 	entries, err := os.ReadDir(path)
-	<-s.sem
+	<-s.ioSem
 
 	if err != nil {
 		if s.onSkip != nil {
@@ -158,19 +171,34 @@ func (s *Scanner) scanDir(ctx context.Context, path string) (*Node, error) {
 		}
 
 		childPath := filepath.Join(path, entry.Name())
-		wg.Add(1)
-		go func(cp string) {
-			defer wg.Done()
-			child, err := s.scanDir(ctx, cp)
+
+		// goroutine 数上限に余裕があれば非同期、なければ同期処理（デッドロック回避）
+		select {
+		case s.gorSem <- struct{}{}:
+			wg.Add(1)
+			go func(cp string) {
+				defer wg.Done()
+				defer func() { <-s.gorSem }()
+				child, err := s.scanDir(ctx, cp)
+				if err == context.Canceled {
+					return
+				}
+				if child != nil && child.Size > 0 {
+					mu.Lock()
+					children = append(children, child)
+					mu.Unlock()
+				}
+			}(childPath)
+		default:
+			// goroutine プールが満杯 → 同期スキャン
+			child, err := s.scanDir(ctx, childPath)
 			if err == context.Canceled {
-				return
+				return nil, err
 			}
 			if child != nil && child.Size > 0 {
-				mu.Lock()
 				children = append(children, child)
-				mu.Unlock()
 			}
-		}(childPath)
+		}
 	}
 
 	wg.Wait()
