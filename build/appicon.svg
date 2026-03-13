@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Background -->
+  <rect width="1024" height="1024" fill="#000000"/>
+
+  <!-- Outer border -->
+  <rect x="32" y="32" width="960" height="960" fill="none" stroke="#b83c00" stroke-width="5" opacity="0.7"/>
+
+  <!-- Corner decorations (NERV style) -->
+  <polyline points="32,32 32,180 68,180 68,68 180,68 180,32" fill="none" stroke="#ff7700" stroke-width="8"/>
+  <polyline points="992,32 992,180 956,180 956,68 844,68 844,32" fill="none" stroke="#ff7700" stroke-width="8"/>
+  <polyline points="32,992 32,844 68,844 68,956 180,956 180,992" fill="none" stroke="#ff7700" stroke-width="8"/>
+  <polyline points="992,992 992,844 956,844 956,956 844,956 844,992" fill="none" stroke="#ff7700" stroke-width="8"/>
+
+  <!-- Crosshair ticks -->
+  <line x1="512" y1="32"  x2="512" y2="120" stroke="#ff7700" stroke-width="3" opacity="0.5"/>
+  <line x1="512" y1="904" x2="512" y2="992" stroke="#ff7700" stroke-width="3" opacity="0.5"/>
+  <line x1="32"  y1="512" x2="120" y2="512" stroke="#ff7700" stroke-width="3" opacity="0.5"/>
+  <line x1="904" y1="512" x2="992" y2="512" stroke="#ff7700" stroke-width="3" opacity="0.5"/>
+
+  <!--
+    Cell grid (margin=5px each side):
+    A: cell(100..520, 180..520) → rect(105,185, 410×330)  Level 1
+    B: cell(520..924, 180..520) → rect(525,185, 394×330)  Level 1
+    C: cell(100..360, 520..820) → rect(105,525, 250×290)  Level 2
+    D: cell(360..610, 520..700) → rect(365,525, 240×170)  Level 2
+    E: cell(610..924, 520..700) → rect(615,525, 304×170)  Level 2
+    F: cell(360..500, 700..820) → rect(365,705, 130×110)  Level 3
+    G: cell(500..600, 700..820) → rect(505,705,  90×110)  Level 3
+    H: cell(600..680, 700..820) → rect(605,705,  70×110)  Level 3
+    I: cell(680..924, 700..820) → rect(685,705, 234×110)  Level 3
+  -->
+
+  <!-- Level 1 (大 / #ff7700) -->
+  <rect x="105" y="185" width="410" height="330" fill="#ff7700" opacity="0.85"/>
+  <rect x="525" y="185" width="394" height="330" fill="#ff7700" opacity="0.85"/>
+
+  <!-- Level 2 (中 / #b83c00) -->
+  <rect x="105" y="525" width="250" height="290" fill="#b83c00" opacity="0.9"/>
+  <rect x="365" y="525" width="240" height="170" fill="#b83c00" opacity="0.9"/>
+  <rect x="615" y="525" width="304" height="170" fill="#b83c00" opacity="0.9"/>
+
+  <!-- Level 3 (小 / #7a3a00) -->
+  <rect x="365" y="705" width="130" height="110" fill="#7a3a00" opacity="0.9"/>
+  <rect x="505" y="705" width="90"  height="110" fill="#7a3a00" opacity="0.9"/>
+  <rect x="605" y="705" width="70"  height="110" fill="#7a3a00" opacity="0.9"/>
+  <rect x="685" y="705" width="234" height="110" fill="#7a3a00" opacity="0.9"/>
+</svg>

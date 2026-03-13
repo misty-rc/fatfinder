@@ -1,3 +1,6 @@
+@import '@fontsource/noto-serif-jp/400.css';
+@import '@fontsource/noto-serif-jp/700.css';
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -75,9 +78,9 @@
   --success: #ffaa00;
 }
 
-/* フォントをモノスペースに */
+/* eva テーマは Noto Serif JP */
 [data-theme="eva"] body {
-  font-family: 'Courier New', Consolas, monospace;
+  font-family: 'Noto Serif JP', serif;
   letter-spacing: 0.3px;
 }
 
@@ -100,7 +103,7 @@
 /* ボタン・セレクトをエヴァ風に */
 [data-theme="eva"] button,
 [data-theme="eva"] select {
-  font-family: 'Courier New', Consolas, monospace;
+  font-family: 'Noto Serif JP', serif;
   letter-spacing: 0.8px;
   text-transform: uppercase;
   border-radius: 0;
