@@ -7,6 +7,10 @@ Quickly identify large or unnecessary folders at a glance.
 
 ---
 
+![Screenshot](images/screenshot.png)
+
+---
+
 ## Features
 
 - **Drive Selection** — Choose a target drive from a dropdown with volume labels
